@@ -16,82 +16,89 @@ and scores the result against two things that depend on no one importer:
 It also times each importer, and measures its memory, on the parts it reads right.
 
 On the parts here, every reader puts surface off a part somewhere. OpenCascade cuts
-a bend in the freeform panel's rim by 0.6 mm; every other reader puts surface
-millimetres to a metre off: a cone that comes to a point, a B-spline wall that wraps
-all the way round, a half-torus, a revolved rim.
+a bend in the freeform panel's rim by 0.6 mm, and ogeom misses it by 0.1 mm at the
+finest tolerance; the other readers put surface millimetres off: the freeform panel's
+walls, a cone that comes to a point, a revolved rim, an assembly's placements.
 
 ## Results
 
 See [results/RESULTS.md](results/RESULTS.md) for every part at every tolerance.
 
-12 October 2026: 27 parts at four tolerances each: 7 shop parts, the freeform panel,
+22 November 2026: 27 parts at four tolerances each: 7 shop parts, the freeform panel,
 and 19 parts of known shape, three of them big, to time readers on.
 
 | reader | shop parts | freeform panel | parts of known shape | version |
 |---|---|---|---|---|
 | OpenCascade | 28 of 28 | 1 of 4 | 76 of 76 | opencascade-rs 0.3.0 with camcraft's patches, OCCT 7.8.1 |
-| [solidcraft](https://github.com/tangency-labs/solidcraft) | 28 of 28 | 0 of 4 | 63 of 76 | f0292b1 |
-| [ogeom](https://github.com/gilbertorconde/ogeom-rs) | 28 of 28 | 3 of 4 | 58 of 76 | 0.9.16 |
+| [ogeom](https://github.com/gilbertorconde/ogeom-rs) | 28 of 28 | 3 of 4 | 76 of 76 | 0.11.5, the last release under MIT or Apache-2.0 |
+| [solidcraft](https://github.com/tangency-labs/solidcraft) | 28 of 28 | 1 of 4 | 76 of 76 | c95c2bef4 |
+| solidcraft, through [cadmpeg](https://github.com/cadmpeg/cadmpeg) | 28 of 28 | 1 of 4 | 76 of 76 | c95c2bef4, cadmpeg 0.6.12 |
 | [truck](https://github.com/ricosjp/truck), master | 23 of 28 | 0 of 4 | 68 of 76 | 88ed005 |
 | truck, released | 21 of 28 | 0 of 4 | 60 of 76 | truck-stepio 0.3.0, truck-meshalgo 0.4.0 |
 | [brepkit](https://github.com/andymai/brepkit) | 20 of 28 | 0 of 4 | 30 of 76 | 4.1.49 |
 
-Three readers that pass every shop part fail generated ones, which is what the
-generated parts are for:
+solidcraft reads STEP two ways: with its own reader, and with cadmpeg's decoder (its
+"Import with cadmpeg" option), whose model it builds and meshes the same way. The two
+give the same mesh on every part here; only their speed differs.
+
+Since 12 October, ogeom (from 0.9.16) and solidcraft (from f0292b1) read every part of
+known shape. What still fails:
 
 - Nothing reads the freeform panel at 0.0125 mm. OpenCascade cuts a concave bend in
-  its bottom rim, putting surface 0.6 mm outside the part at 0.1 mm and finer;
-  solidcraft does the same by 0.47 mm at 0.0125 mm, and puts surface 5 to 149 mm off
-  at coarser tolerances. ogeom reads it from 0.05 mm, and puts surface 5.5 mm off at
-  0.0125 mm, which its main branch fixes. truck puts it 12 mm off, brepkit 14 mm.
-- Every reader but OpenCascade fails a cone that comes to a point; most put surface
-  30 mm off it, with or without a vertex at the apex.
-- ogeom loses B-spline faces that wrap all the way round with no seam edge (the
-  cylinder, dome and torus) and puts the plain dome 20 mm off.
-- solidcraft puts the plain half-torus 5 mm off.
+  its bottom rim, putting surface 0.6 mm outside the part at 0.1 mm and finer. ogeom
+  reads it from 0.05 mm, and misses by 0.096 mm at 0.0125 mm. solidcraft reads it only
+  at 0.5 mm, and puts surface 4.2 mm off at 0.05 and 0.1 mm and 9.5 mm off at 0.0125
+  mm; its own check (SMLib's) says the part needs repair. truck puts it 12 mm off,
+  brepkit 14 mm.
+- truck and brepkit fail a cone that comes to a point; truck puts surface 30 mm off
+  it, with or without a vertex at the apex.
 - Released truck ignores assembly placements, and on the bowl times out or lands
-  53 mm off; master mends most of that. It also lands `sled_base` 0.069 mm off at
-  0.0125 mm on x86, which it passed on an Apple M2 Pro.
+  53 mm off; master mends most of that. Released truck lands `sled_base` 0.069 mm off
+  at 0.0125 mm and times out at 0.1 mm; master puts it 0.82 mm off at 0.05 mm.
 - brepkit misreads cylinders written as Fusion writes them, and ignores units and
   placements.
 
 Every reader reads the three big parts right, at every tolerance.
 
-### Speed and memory
+### Speed
 
-On an idle Intel Core i7-12700KF, under Linux in WSL2, against OpenCascade, on the
-runs both pass, averaged geometrically: 0.5× is twice as fast, or half the memory.
+On an Intel Core i7-12700KF under Windows, every build and reader held to two of its
+cores, against OpenCascade, on the runs both pass, averaged geometrically: 0.5× is
+twice as fast. CPU time and peak memory are measured on macOS and Linux only.
 
-| reader | runs both pass | time | CPU time | reading | meshing | peak memory | triangles |
-|---|---|---|---|---|---|---|---|
-| solidcraft | 92 | 1.1× | 2.1× | 1.3× | 1.1× | 0.42× | 1.4× |
-| ogeom | 87 | 0.47× | 0.81× | 0.74× | 0.25× | 0.37× | 1.3× |
-| truck, master | 91 | 0.40× | 0.68× | 0.21× | 0.49× | 0.32× | 0.64× |
-| truck, released | 81 | 0.41× | 0.72× | 0.20× | 0.51× | 0.31× | 0.70× |
-| brepkit | 50 | 0.26× | 0.39× | 0.031× | 0.50× | 0.27× | 0.87× |
+| reader | runs both pass | time | reading | meshing | triangles |
+|---|---|---|---|---|---|
+| ogeom | 105 | 0.29× | 0.28× | 0.16× | 0.96× |
+| solidcraft | 105 | 0.98× | 2.5× | 0.35× | 1.5× |
+| solidcraft, through cadmpeg | 105 | 0.53× | 0.72× | 0.38× | 1.5× |
+| truck, master | 91 | 0.27× | 0.16× | 0.12× | 0.64× |
+| truck, released | 81 | 0.25× | 0.14× | 0.11× | 0.70× |
+| brepkit | 50 | 0.16× | 0.018× | 0.15× | 0.87× |
 
-Most of those parts are small, so starting the program counts for much. On Linux
-OpenCascade starts quickly, in under 2 ms of its 5.6 on the cylinder; on the M2
-Pro it took 12 ms of 15, and every reader beat it there, solidcraft included. The
-big plate shows what the small parts cannot. At 0.0125 mm:
+solidcraft's own reader runs SMLib's check on every part it reads, and waits for it;
+the cadmpeg route does not, which is most of the difference in their reading.
 
-| reader | `plate_100_holes` | `plate_900_holes` | growth | peak memory on `plate_900_holes` |
-|---|---|---|---|---|
-| OpenCascade | 308 ms | 14.8 s | 48× | 1000 MB |
-| solidcraft | 453 ms | 19.3 s | 43× | 535 MB |
-| ogeom | 99 ms | 879 ms | 9× | 148 MB |
-| truck, master | 118 ms | 5.66 s | 48× | 106 MB |
-| truck, released | 114 ms | 5.26 s | 46× | 98 MB |
-| brepkit | 61 ms | 2.13 s | 35× | 102 MB |
+Most of those parts are small, so starting the program counts for much. The big
+plate shows what the small parts cannot. At 0.0125 mm:
 
-- Every reader but ogeom takes 35 to 48 times as long on a part nine times the size,
-  nearly all of it meshing. ogeom takes nine times as long, and meshes the 900 holes
-  in a third of a second.
-- OpenCascade holds a gigabyte for the plate, and spends 1.7 s reading the 1.4 MB
-  file, which brepkit reads in 15 ms.
-- On the M2 Pro, with 1600 holes, solidcraft took 57 s and OpenCascade 33 s, so the
-  plate stops at 900: past 60 s a reader fails.
-- The grooved shaft's 753 faces take every reader under 0.8 s.
+| reader | `plate_100_holes` | `plate_900_holes` | growth |
+|---|---|---|---|
+| OpenCascade | 778 ms | 23.1 s | 30× |
+| ogeom | 115 ms | 968 ms | 8× |
+| solidcraft | 766 ms | 6.47 s | 8× |
+| solidcraft, through cadmpeg | 287 ms | 2.22 s | 8× |
+| truck, master | 227 ms | 11.5 s | 51× |
+| truck, released | 227 ms | 11.1 s | 49× |
+| brepkit | 101 ms | 4.36 s | 43× |
+
+- ogeom and solidcraft take eight times as long on a part nine times the size;
+  OpenCascade, truck and brepkit 30 to 51 times, nearly all of it meshing.
+- solidcraft's own reader spends 5.1 s of its 6.5 reading the 1.4 MB plate, its check
+  included; through cadmpeg it reads it in 0.8 s. brepkit reads it in 16 ms.
+- On an Apple M2 Pro in October, with 1600 holes, solidcraft took 57 s and
+  OpenCascade 33 s, so the plate stops at 900: past 60 s a reader fails.
+- The grooved shaft's 753 faces take every reader under 3.1 s, ogeom, truck and
+  brepkit under 0.4 s.
 
 ## How a reader is scored
 
