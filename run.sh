@@ -50,18 +50,24 @@ VERSIONS+=("ogeom: $(grep -m1 -oE '"=[0-9.]+"' adapters/ogeom/Cargo.toml | tr -d
 build brepkit adapters/brepkit/Cargo.toml "$W/target/brepkit"
 VERSIONS+=("brepkit: $(grep -m1 -oE '"=[0-9.]+"' adapters/brepkit/Cargo.toml | tr -d '"=') (crates.io)")
 
-# solidcraft: its own STEP reader, built inside a checkout.
+# solidcraft, built inside a checkout: its own STEP reader, and its cadmpeg route (the
+# same assembly and mesher behind cadmpeg's STEP decoder).
 REV=$(clone https://github.com/tangency-labs/solidcraft.git "$W/solidcraft" "$SOLIDCRAFT_REV")
-mkdir -p "$W/solidcraft/crates/kernel/examples"
+mkdir -p "$W/solidcraft/crates/kernel/examples" "$W/solidcraft/crates/io/examples"
 cp adapters/solidcraft/camcraft_export.rs "$W/solidcraft/crates/kernel/examples/camcraft_export.rs"
+cp adapters/solidcraft/camcraft_export_cadmpeg.rs "$W/solidcraft/crates/io/examples/camcraft_export_cadmpeg.rs"
 echo "building solidcraft" >&2
 (cd "$W/solidcraft" && cargo build --quiet --release -p solidcraft-kernel --example camcraft_export)
+(cd "$W/solidcraft" && cargo build --quiet --release -p solidcraft-io --example camcraft_export_cadmpeg)
+CADMPEG=$(grep -m1 -oE '^cadmpeg-core = "=[0-9.]+"' "$W/solidcraft/Cargo.toml" | grep -oE '[0-9][0-9.]*')
 VERSIONS+=("solidcraft: $REV")
+VERSIONS+=("solidcraft-cadmpeg: solidcraft $REV with cadmpeg $CADMPEG")
 
 READERS=(
   --reader "opencascade=$OCCT"
   --reader "ogeom=$W/target/ogeom/release/ogeom-reader"
   --reader "solidcraft=$W/solidcraft/target/release/examples/camcraft_export"
+  --reader "solidcraft-cadmpeg=$W/solidcraft/target/release/examples/camcraft_export_cadmpeg"
   --reader "truck=$W/target/truck/release/truck-reader:file-units"
   --reader "truck-master=$W/target/truck-master/release/truck-master-reader:file-units"
   --reader "brepkit=$W/target/brepkit/release/brepkit-reader:file-units"

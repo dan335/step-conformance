@@ -7,11 +7,12 @@ edition = "2024"
 publish = false
 
 [dependencies]
-# The crates.io release, 2026-10-09 (tag v0.9.16 in gilbertorconde/ogeom-rs).
-ogeom-core = "=0.9.16"
-ogeom-doc  = "=0.9.16"
-ogeom-io   = "=0.9.16"
-ogeom-mesh = "=0.9.16"
-ogeom-topo = "=0.9.16"
+# The crates.io release, 2026-10-19: the last under MIT OR Apache-2.0 (0.12.0 on is
+# LGPL-2.1-only).
+ogeom-core = "=0.11.5"
+ogeom-doc  = "=0.11.5"
+ogeom-io   = "=0.11.5"
+ogeom-mesh = "=0.11.5"
+ogeom-topo = "=0.11.5"
 
 [workspace]
